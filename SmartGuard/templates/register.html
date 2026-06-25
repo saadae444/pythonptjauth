@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGuard | Register</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <div class="loading-screen"><div class="loader-ring"></div></div>
+
+    <div class="auth-card">
+        <h1 class="brand-title">SmartGuard</h1>
+        <p class="brand-subtitle">Register a secure client workspace</p>
+
+        <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}">
+            <div class="field">
+                <label>Username</label>
+                <input type="text" name="username" placeholder="Choose a username" required>
+            </div>
+            <div class="field">
+                <label>Password (min 8 chars)</label>
+                <input type="password" name="password" minlength="8" placeholder="Create a strong password" required>
+            </div>
+            <button class="btn-neon" type="submit">Create Account</button>
+            <p class="helper-link">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+        </form>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

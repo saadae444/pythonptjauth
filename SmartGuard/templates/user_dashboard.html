@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGuard | Client Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="loading-screen"><div class="loader-ring"></div></div>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <h3>SmartGuard</h3>
+            <a class="nav-link active" href="{{ url_for('user_dashboard') }}">Security Overview</a>
+            <a class="nav-link" href="{{ url_for('transactions') }}">Transactions</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </aside>
+
+        <main class="main-panel">
+            <div class="topbar">
+                <div>
+                    <h2 style="margin:0;">Client Fraud Intelligence</h2>
+                    <p class="muted" style="margin:6px 0 0;">Hello, {{ username }}. Your account is continuously monitored.</p>
+                </div>
+                <div>
+                    {% if user_status == 'Blocked' %}
+                        <span class="badge badge-danger">Blocked</span>
+                    {% elif user_status == 'Suspicious' %}
+                        <span class="badge badge-warning">Suspicious</span>
+                    {% else %}
+                        <span class="badge badge-success">Active</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card glass">
+                    <h4>Total Transactions</h4>
+                    <p>{{ stats.total_transactions }}</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Total Amount</h4>
+                    <p>${{ '%.2f'|format(stats.total_amount) }}</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Fraud Alerts (Session)</h4>
+                    <p class="{% if (stats.fraud_count or 0) > 0 %}alert-pulse{% endif %}">{{ stats.fraud_count or 0 }}</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Total Fraud Count</h4>
+                    <p>{{ fraud_count_total }}</p>
+                </div>
+            </section>
+
+            <section class="content-grid">
+                <div class="section-card glass">
+                    <h3 style="margin-top:0;">Risk Evolution</h3>
+                    <canvas id="riskChart" height="120"></canvas>
+                </div>
+                <div class="section-card glass">
+                    <h3 style="margin-top:0;">Protection Status</h3>
+                    {% set total = stats.total_transactions or 1 %}
+                    {% set safe_ratio = ((total - (stats.fraud_count or 0)) / total) * 100 %}
+                    <p class="muted">Safe Transaction Ratio</p>
+                    <div class="progress-wrap">
+                        <div class="progress"><span data-value="{{ '%.0f'|format(safe_ratio) }}"></span></div>
+                    </div>
+                    <p style="margin-top:8px;">{{ '%.1f'|format(safe_ratio) }}%</p>
+                </div>
+            </section>
+
+            <section class="section-card glass" style="margin-top:14px;">
+                <h3 style="margin-top:0;">Recent Transactions</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Amount</th>
+                            <th>Location</th>
+                            <th>Merchant</th>
+                            <th>Fraud Level</th>
+                            <th>Risk Score</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_transactions %}
+                        <tr>
+                            <td>${{ '%.2f'|format(tx.amount) }}</td>
+                            <td>{{ tx.location }}</td>
+                            <td>{{ tx.merchant }}</td>
+                            <td>
+                                {% if tx.fraud_level == 'High Risk' %}
+                                    <span class="badge badge-danger">{{ tx.fraud_level }}</span>
+                                {% elif tx.fraud_level == 'Medium Risk' %}
+                                    <span class="badge badge-warning">{{ tx.fraud_level }}</span>
+                                {% else %}
+                                    <span class="badge badge-success">{{ tx.fraud_level }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ '%.2f'|format(tx.risk_score) }}</td>
+                            <td>
+                                {% if tx.is_fraud %}
+                                    <span class="badge badge-danger">Suspicious</span>
+                                {% else %}
+                                    <span class="badge badge-success">Normal</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+    <script>window.SMARTGUARD_CHAT_ENABLED = true;</script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <script>
+        makeFraudChart(
+            "riskChart",
+            ["T1", "T2", "T3", "T4", "T5", "T6", "T7"],
+            [12, 18, 15, 30, 22, 28, 20],
+            "Risk Score"
+        );
+    </script>
+</body>
+</html>

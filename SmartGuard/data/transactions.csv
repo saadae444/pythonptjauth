@@ -1,0 +1,17 @@
+amount,location,merchant,transaction_type,is_fraud
+42.50,Paris,GroceryHub,purchase,0
+1200.00,London,TechStore,purchase,0
+15.99,Casablanca,CoffeeSpot,purchase,0
+9800.00,Unknown,OnlineGift,transfer,1
+250.00,Rabat,FuelStation,purchase,0
+7600.00,Unknown,CryptoSwap,transfer,1
+84.00,Madrid,Restaurant,purchase,0
+4300.00,Unknown,FastCash,withdrawal,1
+22.30,Tangier,Pharmacy,purchase,0
+3100.00,Unknown,CardTopup,transfer,1
+55.00,Agadir,SuperMart,purchase,0
+6100.00,Unknown,ProxyPay,withdrawal,1
+130.40,Marrakesh,Hotel,purchase,0
+7000.00,Unknown,GiftCards,transfer,1
+18.10,Fes,Bakery,purchase,0
+5600.00,Unknown,RapidMoney,transfer,1

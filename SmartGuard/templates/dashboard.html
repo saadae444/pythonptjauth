@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGuard | Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<div class="ai-chat-box">
+    <div class="ai-chat-header">
+        🤖 SmartGuard AI Assistant
+    </div>
+
+    <div id="aiMessages" class="ai-chat-messages">
+        <div class="ai-message bot">
+            Hello 👋 I am SmartGuard AI. Ask me about fraud risk, alerts, or security recommendations.
+        </div>
+    </div>
+
+    <div class="ai-chat-input">
+        <input id="aiInput" type="text" placeholder="Ask SmartGuard AI..." />
+        <button onclick="sendAIMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+async function sendAIMessage() {
+    const input = document.getElementById("aiInput");
+    const messages = document.getElementById("aiMessages");
+    const text = input.value.trim();
+
+    if (!text) return;
+
+    messages.innerHTML += `
+        <div class="ai-message user">${text}</div>
+    `;
+
+    input.value = "";
+
+    messages.innerHTML += `
+        <div class="ai-message bot" id="typing">SmartGuard AI is thinking...</div>
+    `;
+
+    messages.scrollTop = messages.scrollHeight;
+
+    try {
+        const response = await fetch("/ai/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: text
+            })
+        });
+
+        const data = await response.json();
+
+        document.getElementById("typing").remove();
+
+        if (data.reply) {
+            messages.innerHTML += `
+                <div class="ai-message bot">${data.reply}</div>
+            `;
+        } else {
+            messages.innerHTML += `
+                <div class="ai-message bot error">Assistant unavailable right now.</div>
+            `;
+        }
+
+    } catch (error) {
+        document.getElementById("typing").remove();
+
+        messages.innerHTML += `
+            <div class="ai-message bot error">
+                Assistant unavailable right now. Please retry in a moment.
+            </div>
+        `;
+    }
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+document.getElementById("aiInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        sendAIMessage();
+    }
+});
+</script>
+<body>
+    <div class="loading-screen"><div class="loader-ring"></div></div>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <h3>SmartGuard</h3>
+            <a class="nav-link active" href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a class="nav-link" href="{{ url_for('transactions') }}">Transactions</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </aside>
+
+        <main class="main-panel">
+            <div class="topbar">
+                <div>
+                    <h2 style="margin:0;">Unified Threat Dashboard</h2>
+                    <p class="muted" style="margin:6px 0 0;">Welcome, {{ username }}</p>
+                </div>
+            </div>
+
+            <div class="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            </div>
+
+            <section class="section-card glass">
+                <h3 style="margin-top:0;">SmartGuard status</h3>
+                <p class="muted">Role-based dashboards are active. Use the sidebar to navigate fraud analytics modules.</p>
+            </section>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

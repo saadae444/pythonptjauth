@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGuard | Transaction Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="loading-screen"><div class="loader-ring"></div></div>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <h3>SmartGuard</h3>
+            <a class="nav-link" href="{{ url_for('user_dashboard') }}">Security Overview</a>
+            <a class="nav-link active" href="{{ url_for('transactions') }}">Transactions</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </aside>
+
+        <main class="main-panel">
+            <div class="topbar">
+                <div>
+                    <h2 style="margin:0;">Transaction Analysis Center</h2>
+                    <p class="muted" style="margin:6px 0 0;">Client: {{ username }}</p>
+                </div>
+            </div>
+
+            <div class="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            </div>
+
+            <section class="section-card glass">
+                <h3 style="margin-top:0;">New Transaction Scan</h3>
+                <form method="POST" class="form-grid">
+                    <div class="field">
+                        <label>Amount</label>
+                        <input type="number" name="amount" min="0.01" step="0.01" placeholder="Amount" required>
+                    </div>
+                    <div class="field">
+                        <label>Location</label>
+                        <input type="text" name="location" placeholder="Location" required>
+                    </div>
+                    <div class="field">
+                        <label>Merchant</label>
+                        <input type="text" name="merchant" placeholder="Merchant" required>
+                    </div>
+                    <div class="field">
+                        <label>Type</label>
+                        <select name="transaction_type" required>
+                            <option value="">Select type</option>
+                            <option value="purchase">Purchase</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="withdrawal">Withdrawal</option>
+                        </select>
+                    </div>
+                    <div class="field" style="display:flex;align-items:flex-end;">
+                        <button class="btn-neon" type="submit">Analyze & Save</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="section-card glass" style="margin-top:14px;">
+                <h3 style="margin-top:0;">Interactive Transaction Table</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Location</th>
+                            <th>Merchant</th>
+                            <th>Type</th>
+                            <th>Fraud Level</th>
+                            <th>Risk Score</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in history %}
+                        <tr>
+                            <td>{{ tx.created_at }}</td>
+                            <td>${{ '%.2f'|format(tx.amount) }}</td>
+                            <td>{{ tx.location }}</td>
+                            <td>{{ tx.merchant }}</td>
+                            <td>{{ tx.transaction_type }}</td>
+                            <td>
+                                {% if tx.fraud_level == 'High Risk' %}
+                                    <span class="badge badge-danger">{{ tx.fraud_level }}</span>
+                                {% elif tx.fraud_level == 'Medium Risk' %}
+                                    <span class="badge badge-warning">{{ tx.fraud_level }}</span>
+                                {% else %}
+                                    <span class="badge badge-success">{{ tx.fraud_level }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ '%.2f'|format(tx.risk_score) }}</td>
+                            <td>
+                                {% if tx.is_fraud %}
+                                    <span class="badge badge-danger">Flagged</span>
+                                {% else %}
+                                    <span class="badge badge-success">Clean</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+    <script>window.SMARTGUARD_CHAT_ENABLED = true;</script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

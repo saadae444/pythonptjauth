@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGuard | Admin Command Center</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.0.8/css/dataTables.dataTables.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="loading-screen"><div class="loader-ring"></div></div>
+
+    <div class="app-layout">
+        <aside class="sidebar">
+            <h3>SmartGuard</h3>
+            <a class="nav-link active" href="{{ url_for('admin_dashboard') }}">Threat Overview</a>
+            <a class="nav-link" href="{{ url_for('admin_profile') }}">Administrator Profile</a>
+            <a class="nav-link" href="{{ url_for('dashboard') }}">Role Home</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </aside>
+
+        <main class="main-panel">
+            <div class="topbar">
+                <div>
+                    <h2 style="margin:0;">Cyber Fraud Command Center</h2>
+                    <p class="muted" style="margin:6px 0 0;">Administrator: {{ username }}</p>
+                </div>
+                <div class="glass" style="padding:8px 12px;">Live Monitoring: <span style="color:#21d4fd;">ONLINE</span></div>
+            </div>
+
+            <div class="flash-container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            {% set rate = ((stats.total_fraud_detections or 0) / (stats.total_transactions or 1) * 100) if stats.total_transactions else 0 %}
+
+            <section class="stats-grid">
+                <div class="stat-card glass">
+                    <h4>Total Users</h4>
+                    <p>{{ stats.total_users }}</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Total Transactions</h4>
+                    <p class="counter" data-target="{{ stats.total_transactions or 0 }}">0</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Total Fraud Detections</h4>
+                    <p class="counter {% if (stats.total_fraud_detections or 0) > 0 %}alert-pulse{% endif %}" data-target="{{ stats.total_fraud_detections or 0 }}">0</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Blocked Users</h4>
+                    <p>{{ stats.blocked_users or 0 }}</p>
+                    <div class="progress-wrap"><div class="progress"><span data-value="{{ '%.0f'|format(rate) }}"></span></div></div>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Active Users Online</h4>
+                    <p>{{ active_users_online }}</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Fraud Pressure Index</h4>
+                    <p>{{ '%.1f'|format(rate) }}%</p>
+                    <div class="progress-wrap"><div class="progress"><span data-value="{{ '%.0f'|format(rate) }}"></span></div></div>
+                </div>
+            </section>
+
+            <section class="content-grid">
+                <div class="section-card glass">
+                    <h3 style="margin-top:0;">Fraud Trend Analytics</h3>
+                    <canvas id="fraudTrendChart" height="120"></canvas>
+                </div>
+                <div class="section-card glass">
+                    <h3 style="margin-top:0;">Real-time Activity</h3>
+                    <p class="muted">Suspicious flows detected from unknown zones are escalated automatically.</p>
+                    <ul class="muted" style="line-height:1.8;">
+                        <li>Risk model status: Active</li>
+                        <li>Alert pipeline: Operational</li>
+                        <li>Database sync: Healthy</li>
+                        <li>Online users: {{ active_users_online }}</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="section-card glass" style="margin-top:14px;">
+                <h3 style="margin-top:0;">👥 Users Management</h3>
+                <form method="GET" class="form-grid" style="margin-bottom:12px;">
+                    <div class="field">
+                        <label>Search user</label>
+                        <input type="text" name="q" value="{{ query }}" placeholder="Username">
+                    </div>
+                    <div class="field">
+                        <label>Status filter</label>
+                        <select name="status">
+                            <option value="" {% if not status_filter %}selected{% endif %}>All users</option>
+                            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                            <option value="suspicious" {% if status_filter == 'suspicious' %}selected{% endif %}>Suspicious</option>
+                            <option value="blocked" {% if status_filter == 'blocked' %}selected{% endif %}>Blocked</option>
+                        </select>
+                    </div>
+                    <div class="field" style="display:flex;align-items:flex-end;">
+                        <button class="btn-neon" type="submit">Apply Filter</button>
+                    </div>
+                </form>
+
+                <table id="usersTable" class="display smart-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Fraud Count</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td>{{ u.username }}</td>
+                            <td>{{ u.email or '-' }}</td>
+                            <td>{{ u.role }}</td>
+                            <td>{{ u.fraud_count }}</td>
+                            <td>
+                                {% if u.is_blocked %}
+                                    <span class="badge badge-danger">Blocked</span>
+                                {% elif u.fraud_count > 0 %}
+                                    <span class="badge badge-warning">Suspicious</span>
+                                {% else %}
+                                    <span class="badge badge-success">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ u.last_login or '-' }}</td>
+                            <td>
+                                {% if u.role != 'admin' %}
+                                    {% if u.is_blocked %}
+                                        <form method="POST" action="{{ url_for('unblock_user', user_id=u.id) }}" style="display:inline;">
+                                            <button class="btn-small success" type="submit">Unblock</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="POST" action="{{ url_for('block_user', user_id=u.id) }}" style="display:inline;">
+                                            <button class="btn-small danger" type="submit">Block</button>
+                                        </form>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="muted">Protected</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section-card glass" style="margin-top:14px;">
+                <h3 style="margin-top:0;">💳 All Transactions</h3>
+                <table id="transactionsTable" class="display smart-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>User</th>
+                            <th>Amount</th>
+                            <th>Location</th>
+                            <th>Merchant</th>
+                            <th>Type</th>
+                            <th>Risk Score</th>
+                            <th>Fraud</th>
+                            <th>Level</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in all_transactions %}
+                        <tr>
+                            <td>{{ tx.id }}</td>
+                            <td>{{ tx.username }}</td>
+                            <td>${{ '%.2f'|format(tx.amount) }}</td>
+                            <td>{{ tx.location }}</td>
+                            <td>{{ tx.merchant }}</td>
+                            <td>{{ tx.transaction_type }}</td>
+                            <td>{{ '%.2f'|format(tx.risk_score) }}</td>
+                            <td>{{ 'Yes' if tx.is_fraud else 'No' }}</td>
+                            <td>
+                                {% if tx.fraud_level == 'High Risk' %}
+                                    <span class="badge badge-danger">{{ tx.fraud_level }}</span>
+                                {% elif tx.fraud_level == 'Medium Risk' %}
+                                    <span class="badge badge-warning">{{ tx.fraud_level }}</span>
+                                {% else %}
+                                    <span class="badge badge-success">{{ tx.fraud_level }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ tx.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+
+            <section class="section-card glass" style="margin-top:14px;">
+                <h3 style="margin-top:0;">🗺️ Suspicious Transactions Map</h3>
+                <p class="muted">Locations are mapped when the city name exists in the supported city list.</p>
+                <div id="fraudMap" class="fraud-map"></div>
+            </section>
+
+            <section class="section-card glass" style="margin-top:14px;">
+                <h3 style="margin-top:0;">🚨 Suspicious Transactions</h3>
+                <table id="suspiciousTable" class="display smart-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Fraud Level</th>
+                            <th>Risk Score</th>
+                            <th>Amount</th>
+                            <th>Location</th>
+                            <th>Reason</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_suspicious %}
+                        <tr>
+                            <td>{{ tx.username }}</td>
+                            <td>
+                                {% if tx.fraud_level == 'High Risk' %}
+                                    <span class="badge badge-danger">{{ tx.fraud_level }}</span>
+                                {% elif tx.fraud_level == 'Medium Risk' %}
+                                    <span class="badge badge-warning">{{ tx.fraud_level }}</span>
+                                {% else %}
+                                    <span class="badge badge-success">{{ tx.fraud_level }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ '%.2f'|format(tx.risk_score) }}</td>
+                            <td>${{ '%.2f'|format(tx.amount) }}</td>
+                            <td>{{ tx.location }}</td>
+                            <td>{{ tx.reason }}</td>
+                            <td>{{ tx.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section-card glass" style="margin-top:14px;">
+                <h3 style="margin-top:0;">🧾 Fraud Logs</h3>
+                <table id="fraudLogsTable" class="display smart-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Details</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in fraud_logs %}
+                        <tr>
+                            <td>{{ log.id }}</td>
+                            <td>{{ log.username or '-' }}</td>
+                            <td>{{ log.action }}</td>
+                            <td>{{ log.details }}</td>
+                            <td>{{ log.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script>window.SMARTGUARD_CHAT_ENABLED = true;</script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/2.0.8/js/dataTables.min.js"></script>
+
+    <script>
+        makeFraudChart(
+            "fraudTrendChart",
+            ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+            [8, 11, 9, 14, 10, 16, 12],
+            "Fraud Signals"
+        );
+
+        const cityCoords = {
+            "Casablanca": [33.5731, -7.5898],
+            "Rabat": [34.0209, -6.8416],
+            "Marrakech": [31.6295, -7.9811],
+            "Fes": [34.0181, -5.0078],
+            "Fez": [34.0181, -5.0078],
+            "Tangier": [35.7595, -5.8340],
+            "Tanger": [35.7595, -5.8340],
+            "Agadir": [30.4278, -9.5981],
+            "Oued Zem": [32.8627, -6.5736],
+            "Ouadzem": [32.8627, -6.5736],
+            "Khouribga": [32.8860, -6.9209],
+            "Meknes": [33.8935, -5.5473],
+            "Kenitra": [34.2610, -6.5802],
+            "Tetouan": [35.5785, -5.3684],
+            "Safi": [32.2994, -9.2372],
+            "El Jadida": [33.2316, -8.5007],
+            "Beni Mellal": [32.3373, -6.3498]
+        };
+
+        function initFraudMap() {
+            const mapElement = document.getElementById("fraudMap");
+            if (!mapElement || typeof L === "undefined") return;
+
+            const map = L.map("fraudMap").setView([31.7917, -7.0926], 6);
+
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 18,
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            const bounds = [];
+
+            {% for tx in recent_suspicious %}
+                (function () {
+                    const city = "{{ tx.location }}";
+                    const coords = cityCoords[city];
+
+                    if (!coords) return;
+
+                    bounds.push(coords);
+
+                    L.marker(coords)
+                        .addTo(map)
+                        .bindPopup(`
+                            <strong>{{ tx.username }}</strong><br>
+                            Amount: ${{ '%.2f'|format(tx.amount) }}<br>
+                            Merchant: {{ tx.merchant or '-' }}<br>
+                            Risk: {{ '%.2f'|format(tx.risk_score) }}<br>
+                            Level: {{ tx.fraud_level }}
+                        `);
+                })();
+            {% endfor %}
+
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [30, 30] });
+            }
+        }
+
+
+        document.addEventListener("DOMContentLoaded", function () {
+            initFraudMap();
+            const tableOptions = {
+                pageLength: 10,
+                lengthMenu: [5, 10, 25, 50, 100],
+                responsive: true
+            };
+
+            new DataTable("#usersTable", { ...tableOptions, order: [[0, "desc"]] });
+            new DataTable("#transactionsTable", { ...tableOptions, order: [[0, "desc"]] });
+            new DataTable("#suspiciousTable", { ...tableOptions, order: [[6, "desc"]] });
+            new DataTable("#fraudLogsTable", { ...tableOptions, order: [[0, "desc"]] });
+        });
+    </script>
+</body>
+</html>

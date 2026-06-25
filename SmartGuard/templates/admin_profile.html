@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGuard | Admin Profile</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="loading-screen"><div class="loader-ring"></div></div>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <h3>SmartGuard</h3>
+            <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Threat Overview</a>
+            <a class="nav-link active" href="{{ url_for('admin_profile') }}">Administrator Profile</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        </aside>
+
+        <main class="main-panel">
+            <div class="topbar">
+                <h2 style="margin:0;">Administrator Profile</h2>
+            </div>
+
+            <section class="content-grid">
+                <div class="section-card glass">
+                    <div style="display:flex;gap:16px;align-items:center;">
+                        <div class="avatar">{{ admin.full_name[0] if admin.full_name else 'A' }}</div>
+                        <div>
+                            <h3 style="margin:0;">{{ admin.full_name or username }}</h3>
+                            <p class="muted" style="margin:8px 0;">{{ admin.email or 'admin@smartguard.local' }}</p>
+                            <span class="badge badge-info">Administrator</span>
+                        </div>
+                    </div>
+                    <hr class="divider">
+                    <p><strong>Role:</strong> {{ admin.role }}</p>
+                    <p><strong>Last Login:</strong> {{ admin.last_login or 'N/A' }}</p>
+                    <p><strong>Last Seen:</strong> {{ admin.last_seen or 'N/A' }}</p>
+                </div>
+
+                <div class="section-card glass">
+                    <h3 style="margin-top:0;">Security Level</h3>
+                    <p class="muted">Critical infrastructure defense authority</p>
+                    <div class="progress-wrap">
+                        <div class="progress"><span data-value="92"></span></div>
+                    </div>
+                    <p style="margin-top:8px;">92% - Elite Protection</p>
+                </div>
+            </section>
+
+            <section class="stats-grid" style="margin-top:14px;">
+                <div class="stat-card glass">
+                    <h4>Total Security Events</h4>
+                    <p>{{ activity.total_security_events }}</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Suspicious Events</h4>
+                    <p>{{ activity.suspicious_events }}</p>
+                </div>
+                <div class="stat-card glass">
+                    <h4>Blocked Accounts</h4>
+                    <p>{{ activity.blocked_accounts }}</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>window.SMARTGUARD_CHAT_ENABLED = true;</script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
